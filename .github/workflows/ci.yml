@@ -1,0 +1,45 @@
+# Baseline CI generated for dependency auto-merge (Renovate / Aikido).
+# Placeholder: replace with this repo's real CI/CD pipeline. See AGENTS.md.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    name: Go
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Go and private modules
+        uses: stax-ai/stax-actions/setup-go@main
+        with:
+          oidc_provider: ${{ vars.GO_GITHUB_OIDC_PROVIDER }}
+          service_account: ${{ vars.GO_GITHUB_SERVICE_ACCOUNT }}
+      - name: Build
+        run: go build ./...
+      - name: Test
+        run: go test ./...
+
+  ci-result:
+    name: ci-result
+    if: always()
+    needs: [go]
+    runs-on: ubuntu-latest
+    steps:
+      - name: All CI jobs passed
+        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: exit 1
+      - run: echo "CI passed"
